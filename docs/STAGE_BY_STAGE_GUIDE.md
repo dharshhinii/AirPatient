@@ -54,8 +54,11 @@ flowchart LR
 | **GitHub Push** | ✅ Done | All commits pushed to `dharshhinii/AirPatient` (`main`, using `http.sslbackend=openssl`) |
 | **Step 2** | ✅ Done | Migrations `001`–`003` applied on live Supabase DB & Storage buckets verified |
 | **Step 3** | ✅ Done | 3 test accounts seeded & all 7 live security smoke tests passed (`pytest` + `ruff`) |
-| **Step 4** | ⏳ Next | Author Case 1 JSON (Abdominal Pain), seed dev DB & start parallel medical review |
-| **Steps 5–10** | 📋 Planned | APIs → Voice/Grader → 2D UI → 3D Avatar → Full App → AR/VR & Evals |
+| **Step 4** | ✅ Done | Case 1 JSON (Abdominal Pain — Arjun Nair) authored & seeded on live Supabase DB |
+| **Step 5** | ✅ Done | FastAPI JWKS auth, clinical state, exam/lab, submit & faculty override APIs built |
+| **Step 6** | ✅ Done | WebSocket live proxy (`gemini-live-1` + fallback) & hybrid 6-criterion grader built |
+| **Step 7–8** | ✅ MVP Built | Full Next.js 6-step UI + 3D/XR patient avatar, lip-sync, auscultation audio, & reports |
+| **Steps 9–10** | 📋 Next | Cases 2–5, MPFB2 `.glb` Meshopt avatars, Faculty Case Builder, full AR/VR & `/evals` |
 
 ---
 
