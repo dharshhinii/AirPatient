@@ -38,67 +38,104 @@ def build_patient_system_instruction(patient_profile: dict[str, Any]) -> str:
     )
 
 
+def default_posture_for_profile(patient_profile: dict[str, Any]) -> PostureName:
+    demo = json.dumps(patient_profile).lower()
+    if "belly" in demo or "stomach" in demo or "lower right" in demo:
+        return "guarding_abdomen"
+    if "whistl" in demo or "breathe" in demo:
+        return "labored_breathing"
+    if "chills" in demo or "103" in demo:
+        return "shivering"
+    return "idle_seated"
+
+
 def _truth_table_fallback(
     message: str, patient_profile: dict[str, Any]
 ) -> tuple[str, ExpressionName, PostureName, str]:
-    """Deterministic layperson responder used when GEMINI_API_KEY is not configured yet."""
+    """Case-agnostic layperson responder driven by each case's symptom_truth_table."""
     text = message.lower()
     truth = patient_profile.get("symptom_truth_table", {})
+    posture = default_posture_for_profile(patient_profile)
+    name = str(patient_profile.get("persona_name", "the patient")).replace(" (Fictional)", "")
 
-    if any(w in text for w in ["diagnos", "appendic", "what do you have", "tell me the condition"]):
+    if any(
+        w in text
+        for w in ["diagnos", "appendic", "dengue", "migraine", "asthma", "diabet", "what do you have"]
+    ):
         return (
-            "I don't know what it is, doctor—that's why I came to you. It just hurts badly on my lower right side.",
+            "I honestly don't know what it is, doctor—that's why I came to see you.",
             "anxious",
-            "guarding_abdomen",
+            posture,
             "truth_table_fallback",
         )
-    if any(w in text for w in ["vital", "bp", "blood pressure", "temp", "pulse", "lab", "blood test", "scan", "ultrasound", "xray"]):
+    if any(
+        w in text
+        for w in ["vital", "bp", "blood pressure", "temp", "pulse", "spo2", "lab", "blood test", "scan", "xray", "ultrasound", "sugar", "hba1c"]
+    ):
         return (
-            "I haven't had any tests checked yet, doctor. Could you use the exam or lab tools to check those?",
+            "I haven't checked those yet, doctor. Could you use the exam or lab tools on your panel?",
             "attentive",
-            "guarding_abdomen",
+            posture,
             "truth_table_fallback",
         )
-    if any(w in text for w in ["when", "start", "how long", "where", "move", "migrat", "belly", "onset"]):
+    if any(
+        w in text
+        for w in ["when", "start", "how long", "where", "onset", "migrat", "duration", "first", "begin"]
+    ):
         return (
-            truth.get("onset_and_migration", "It started yesterday evening and moved to the lower right side."),
-            "wince",
-            "guarding_abdomen",
+            truth.get("onset_and_migration", patient_profile.get("opening_statement", "")),
+            "wince" if posture == "guarding_abdomen" else "fatigued",
+            posture,
             "truth_table_fallback",
         )
-    if any(w in text for w in ["worse", "cough", "walk", "move", "jump", "bump", "aggravat", "pain"]):
+    if any(
+        w in text
+        for w in ["worse", "better", "cough", "walk", "light", "noise", "lie", "flat", "dust", "aggravat", "reliev", "sleep", "night"]
+    ):
         return (
-            truth.get("aggravating_factors", "Moving or coughing makes the pain spike sharply."),
-            "wince",
-            "guarding_abdomen",
+            truth.get("aggravating_factors", "Moving or exertion makes me feel much more uncomfortable."),
+            "squinting" if "light" in str(truth).lower() else "wince",
+            posture,
             "truth_table_fallback",
         )
-    if any(w in text for w in ["nausea", "vomit", "appetite", "eat", "breakfast", "fever", "chills", "other symptom"]):
+    if any(
+        w in text
+        for w in ["nausea", "vomit", "fever", "chills", "rash", "wheez", "thirst", "urin", "tingl", "blur", "appetite", "weight", "other", "associated", "vision", "eyes"]
+    ):
+        if any(w in text for w in ["urin", "bleed", "stool", "diarrhea", "surgery", "medic", "allerg", "smoke", "travel", "history", "no ", "any past"]):
+            return (
+                truth.get("pertinent_negatives", "No other major complaints or prior surgeries."),
+                "concerned",
+                "idle_seated",
+                "truth_table_fallback",
+            )
         return (
-            truth.get("associated_symptoms", "I felt nauseous this morning and slightly feverish."),
-            "fatigued",
-            "guarding_abdomen",
+            truth.get("associated_symptoms", "I have been feeling generally unwell alongside the main problem."),
+            "distressed" if posture == "labored_breathing" else "fatigued",
+            posture,
             "truth_table_fallback",
         )
-    if any(w in text for w in ["urin", "pee", "diarrhea", "stool", "bowel", "surgery", "medic", "allerg", "history"]):
+    if any(
+        w in text
+        for w in ["past", "history", "medic", "drug", "allerg", "bleed", "stool", "weakness", "seizure", "ulcer", "negative"]
+    ):
         return (
-            truth.get("pertinent_negatives", "No burning urination, no diarrhea, no past surgeries or regular medicines."),
+            truth.get("pertinent_negatives", "No other significant medical history or allergies."),
             "concerned",
             "idle_seated",
             "truth_table_fallback",
         )
     if any(w in text for w in ["hello", "hi", "name", "age", "how are you", "help"]):
         return (
-            f"Hi doctor. I'm {patient_profile.get('persona_name', 'Arjun')}, 24. "
-            + patient_profile.get("opening_statement", "My stomach hurts on the lower right side."),
+            f"Hello doctor, I'm {name}. " + patient_profile.get("opening_statement", ""),
             "anxious",
-            "guarding_abdomen",
+            posture,
             "truth_table_fallback",
         )
     return (
-        "It's a steady sharp ache in my lower right belly now, and I feel pretty uneasy. What else would you like to check?",
+        patient_profile.get("opening_statement", "Could you ask me a bit more about what's bothering me?"),
         "concerned",
-        "guarding_abdomen",
+        posture,
         "truth_table_fallback",
     )
 
@@ -136,8 +173,12 @@ async def generate_patient_reply(
             ),
         )
         parsed = PatientTurnPayload.model_validate_json(resp.text or "{}")
-        # Extra output guardrail: strip leaked diagnosis terms if ever emitted
-        cleaned = re.sub(r"\bappendicitis\b", "stomach problem", parsed.reply, flags=re.IGNORECASE)
+        cleaned = re.sub(
+            r"\b(appendicitis|dengue|migraine|asthma|neuropathy)\b",
+            "this condition",
+            parsed.reply,
+            flags=re.IGNORECASE,
+        )
         return cleaned, parsed.emotion, parsed.posture, "gemini-helium"
     except (APIError, ValidationError, httpx.HTTPError, ValueError) as exc:
         logger.warning("Patient AI fallback triggered: %s", exc)
