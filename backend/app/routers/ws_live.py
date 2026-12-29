@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 from typing import Any
@@ -36,16 +37,21 @@ async def session_live_ws(websocket: WebSocket, session_id: str) -> None:
         raw_auth = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
         auth_msg = json.loads(raw_auth)
         if auth_msg.get("type") != "auth" or not auth_msg.get("token"):
-            await websocket.close(code=4001, reason="First frame must be auth")
+            with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+                await websocket.close(code=4001, reason="First frame must be auth")
             return
         payload = verify_supabase_jwt(auth_msg["token"])
         user = await load_user_profile(payload["sub"])
         session = await get_owned_session(admin, session_id, user.id)
         if session["status"] != "active":
-            await websocket.close(code=4003, reason="Session is not active")
+            with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+                await websocket.close(code=4003, reason="Session is not active")
             return
+    except WebSocketDisconnect:
+        return
     except (TimeoutError, HTTPException, json.JSONDecodeError, KeyError, ValueError):
-        await websocket.close(code=4001, reason="Unauthorized WebSocket handshake")
+        with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+            await websocket.close(code=4001, reason="Unauthorized WebSocket handshake")
         return
 
     current_count = _ACTIVE_USER_SOCKETS.get(user.id, 0)
