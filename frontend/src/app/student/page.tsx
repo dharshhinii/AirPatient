@@ -25,7 +25,11 @@ interface SessionSummary {
   mode: string;
   started_at: string;
   case_versions?: { title: string; patient_display_name: string } | null;
-  assessment_reports?: { final_overall_score: number; ai_overall_score: number }[] | null;
+  assessment_reports?: {
+    final_overall_score: number;
+    ai_overall_score: number;
+    approval?: { status: "approved" | "pending_approval"; approved_by?: string };
+  }[] | null;
 }
 
 export default function StudentDashboardPage() {
@@ -214,9 +218,18 @@ export default function StudentDashboardPage() {
                     <div className="flex items-center gap-3">
                       {s.status === "graded" && report ? (
                         <>
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-semibold ${
+                              report.approval?.status === "approved"
+                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                            }`}
+                          >
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            {report.final_overall_score}%
+                            {report.final_overall_score}% •{" "}
+                            {report.approval?.status === "approved"
+                              ? "Faculty Approved"
+                              : "Pending Faculty Approval"}
                           </span>
                           <Link
                             href={`/simulate/${s.id}/report`}
