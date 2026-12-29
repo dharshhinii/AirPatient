@@ -1,0 +1,100 @@
+{
+  "slug": "migraine-headache-raghav-menon",
+  "category": "headache",
+  "version_num": 1,
+  "title": "Recurrent Unilateral Throbbing Headache",
+  "chief_complaint": "I've had a pulsing headache on the right side of my head since morning, and bright lights hurt my eyes.",
+  "patient_display_name": "Raghav Menon",
+  "patient_age": 34,
+  "patient_gender": "Male",
+  "avatar_glb_path": "avatars/raghav_procedural_v1",
+  "patient_profile_json": {
+    "persona_name": "Raghav Menon (Fictional)",
+    "demographics": "34-year-old male software architect",
+    "communication_style": "Squinting against light, speaks calmly but wants relief, layperson terms only.",
+    "opening_statement": "Doctor, I have a throbbing pain on the right side of my head since this morning, and the room lights feel too bright.",
+    "symptom_truth_table": {
+      "onset_and_migration": "Started gradually 5 hours ago on the right temple; had similar episodes 3-4 times over the past year.",
+      "aggravating_factors": "Bright screens, loud office noise, and climbing stairs make the pounding worse; lying in a dark room helps.",
+      "associated_symptoms": "Mild nausea and sensitivity to light and sound; saw brief shimmering zigzag lines for 15 minutes before one prior episode.",
+      "pertinent_negatives": "No sudden thunderclap onset, no fever, no neck stiffness, no limb weakness, no head injury, no seizures."
+    },
+    "strict_guardrails": [
+      "NEVER say 'migraine', 'aura', 'photophobia', or 'meningismus'.",
+      "Mention red-flag negatives ONLY when the student asks.",
+      "Ask the doctor to use exam tools if asked for vitals or neurological exam."
+    ]
+  },
+  "examinations_json": {
+    "vitals": {
+      "label": "Vital Signs",
+      "hr": "78 bpm",
+      "bp": "122/78 mmHg",
+      "temp": "36.8 C (Afebrile)",
+      "rr": "16 /min",
+      "spo2": "99% on room air",
+      "appropriate": true
+    },
+    "cranial_nerves": {
+      "label": "Cranial Nerves & Motor Exam",
+      "text": "CN II-XII intact; pupils equal and reactive; normal limb power (5/5) and coordination.",
+      "appropriate": true
+    },
+    "fundoscopy": {
+      "label": "Fundoscopy",
+      "text": "Sharp optic disc margins bilaterally; no papilledema or retinal hemorrhages.",
+      "appropriate": true
+    },
+    "neck_stiffness": {
+      "label": "Neck Stiffness / Meningeal Signs",
+      "text": "Full painless neck flexion; Kernig's and Brudzinski's signs negative.",
+      "appropriate": true
+    }
+  },
+  "investigations_json": {
+    "CBC": {
+      "label": "Complete Blood Count (CBC)",
+      "result": "Normal: WBC 6,900/uL, Hb 14.8 g/dL, Platelets 240,000/uL",
+      "appropriate": false,
+      "cost_tier": "low"
+    },
+    "CT_Brain": {
+      "label": "CT Brain (Non-Contrast)",
+      "result": "Normal brain parenchyma; no hemorrhage or mass lesion.",
+      "appropriate": false,
+      "cost_tier": "high"
+    },
+    "MRI_Brain": {
+      "label": "MRI Brain",
+      "result": "No structural intracranial abnormality.",
+      "appropriate": false,
+      "cost_tier": "high"
+    }
+  },
+  "rubric_json": {
+    "expected_primary_diagnosis": "Migraine",
+    "acceptable_differentials": ["Tension-type headache", "Cluster headache"],
+    "required_history_points": [
+      "Unilateral throbbing character & duration",
+      "Photophobia/phonophobia & nausea",
+      "Prior similar episodes / triggers",
+      "Red-flag exclusion (thunderclap, fever, neuro deficit)"
+    ],
+    "required_exams": ["vitals", "cranial_nerves", "neck_stiffness"],
+    "required_investigations": [],
+    "expected_management": [
+      "Acute abortive therapy (sumatriptan or NSAID + antiemetic)",
+      "Rest in dark quiet room",
+      "Identify triggers & maintain headache diary",
+      "Avoid unnecessary neuroimaging in classic migraine without red flags"
+    ],
+    "weights": {
+      "medical_history": 20,
+      "patient_communication": 15,
+      "clinical_examination": 20,
+      "investigation_selection": 15,
+      "diagnostic_reasoning": 15,
+      "management_plan": 15
+    }
+  }
+}
