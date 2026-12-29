@@ -1,0 +1,113 @@
+{
+  "slug": "uncontrolled-t2dm-suresh-babu",
+  "category": "diabetes",
+  "version_num": 1,
+  "title": "Increased Thirst, Urination & Foot Tingling",
+  "chief_complaint": "I've been waking up at night to pass urine, feeling very thirsty, and my toes feel numb.",
+  "patient_display_name": "Suresh Babu",
+  "patient_age": 56,
+  "patient_gender": "Male",
+  "avatar_glb_path": "avatars/suresh_procedural_v1",
+  "patient_profile_json": {
+    "persona_name": "Suresh Babu (Fictional)",
+    "demographics": "56-year-old male shopkeeper",
+    "communication_style": "Polite, slightly concerned, admits skipping follow-up visits due to shop hours.",
+    "opening_statement": "Doctor, for the past three months I keep waking up to pass urine, feel constantly thirsty, and both my feet tingle at night.",
+    "symptom_truth_table": {
+      "onset_and_migration": "Thirst and frequent urination grew over 3 months; pins-and-needles burning in both feet began 6 weeks ago.",
+      "aggravating_factors": "Foot burning feels worse in bed at night; stopped checking sugars and ran out of metformin 4 months ago.",
+      "associated_symptoms": "Lost around 4 kg unintentionally, mild fatigue, occasional blurred vision when tired.",
+      "pertinent_negatives": "No acute vomiting or abdominal pain, no chest pain, no non-healing foot ulcer currently, no burning urination."
+    },
+    "strict_guardrails": [
+      "NEVER say 'diabetic peripheral neuropathy' or 'HbA1c'.",
+      "Reveal medication non-adherence and weight loss ONLY when asked.",
+      "Ask the student to use exam/lab tools for blood pressure, foot exam, or sugar tests."
+    ]
+  },
+  "examinations_json": {
+    "vitals": {
+      "label": "Vital Signs & BMI",
+      "hr": "82 bpm",
+      "bp": "144/88 mmHg (Elevated)",
+      "temp": "36.7 C",
+      "rr": "16 /min",
+      "spo2": "98% on room air",
+      "appropriate": true
+    },
+    "monofilament_foot_exam": {
+      "label": "10g Monofilament & Foot Exam",
+      "text": "Reduced 10g monofilament sensation and diminished ankle reflexes in stocking distribution bilaterally; dorsalis pedis pulses intact; no ulcers.",
+      "appropriate": true
+    },
+    "fundoscopy": {
+      "label": "Fundoscopy Screen",
+      "text": "Mild non-proliferative background microaneurysms; macula clear.",
+      "appropriate": true
+    },
+    "heart_sounds": {
+      "label": "Heart Auscultation",
+      "audio_type": "heart_normal_tachy",
+      "text": "Normal S1, S2; regular rhythm; no murmurs.",
+      "appropriate": true
+    }
+  },
+  "investigations_json": {
+    "Blood_Glucose": {
+      "label": "Fasting & Post-Prandial Blood Glucose",
+      "result": "Fasting: 242 mg/dL; Post-Prandial: 338 mg/dL (Markedly elevated)",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "HbA1c": {
+      "label": "HbA1c (Glycated Hemoglobin)",
+      "result": "10.2% (Poor glycemic control; target < 7.0%)",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "Renal_Urine_ACR": {
+      "label": "Serum Creatinine & Urine ACR",
+      "result": "Creatinine 1.0 mg/dL (eGFR 84); Urine Albumin-Creatinine Ratio 48 mg/g (Microalbuminuria)",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "Lipid_Profile": {
+      "label": "Fasting Lipid Profile",
+      "result": "LDL 146 mg/dL, Triglycerides 220 mg/dL, HDL 38 mg/dL",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "MRI_Spine": {
+      "label": "MRI Lumbosacral Spine",
+      "result": "No nerve root compression; unnecessary for symmetric stocking neuropathy.",
+      "appropriate": false,
+      "cost_tier": "high"
+    }
+  },
+  "rubric_json": {
+    "expected_primary_diagnosis": "Uncontrolled Type 2 Diabetes Mellitus with Peripheral Neuropathy",
+    "acceptable_differentials": ["Type 2 Diabetes with Microvascular Complications", "B12 Deficiency Neuropathy"],
+    "required_history_points": [
+      "Polyuria & polydipsia duration",
+      "Symmetric stocking-distribution foot tingling",
+      "Medication non-adherence & weight loss",
+      "DKA/hypoglycemia/ulcer screen"
+    ],
+    "required_exams": ["vitals", "monofilament_foot_exam"],
+    "required_investigations": ["Blood_Glucose", "HbA1c", "Renal_Urine_ACR"],
+    "expected_management": [
+      "Restart metformin and optimize glycemic regimen with adherence counseling",
+      "Neuropathic pain therapy (e.g. pregabalin/duloxetine) & daily foot care education",
+      "ACEi/ARB for microalbuminuria + BP control and statin therapy",
+      "Schedule ophthalmology and HbA1c 3-month follow-up"
+    ],
+    "weights": {
+      "medical_history": 20,
+      "patient_communication": 15,
+      "clinical_examination": 20,
+      "investigation_selection": 15,
+      "diagnostic_reasoning": 15,
+      "management_plan": 15
+    }
+  }
+}
