@@ -3,12 +3,19 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedUser, require_faculty
 from app.core.supabase_admin import SupabaseAdminClient
 from app.schemas.clinical import CriterionOverrideRequest
 
 router = APIRouter(prefix="/api/v1/faculty", tags=["faculty"])
+
+APPROVAL_PREFIX = "FACULTY_APPROVED:"
+
+
+class ApproveReportRequest(BaseModel):
+    note: str = Field(default="Reviewed and approved by faculty.", max_length=500)
 
 
 @router.get("/overview")
@@ -27,7 +34,12 @@ async def get_faculty_overview(
                 "submitted_differential,submitted_management,"
                 "profiles:student_id(full_name,email),"
                 "case_versions(title,patient_display_name),"
-                "assessment_reports(id,ai_overall_score,final_overall_score,deterministic_score,grading_model_version)"
+                "assessment_reports("
+                "id,ai_overall_score,final_overall_score,deterministic_score,"
+                "grading_model_version,assessment_criterion_overrides("
+                "id,override_reason,created_at,profiles:overridden_by(full_name)"
+                ")"
+                ")"
             ),
             "order": "submitted_at.desc",
         },
@@ -40,10 +52,69 @@ async def get_faculty_overview(
             "order": "created_at.desc",
         },
     )
+    attempts = sessions_res.json() if sessions_res.status_code == 200 else []
+    for att in attempts:
+        reps = att.get("assessment_reports") or []
+        if reps:
+            ovs = reps[0].get("assessment_criterion_overrides") or []
+            approval_row = next(
+                (o for o in ovs if str(o.get("override_reason", "")).startswith(APPROVAL_PREFIX)),
+                None,
+            )
+            reps[0]["approval"] = (
+                {
+                    "status": "approved",
+                    "approved_at": approval_row["created_at"],
+                    "approved_by": (approval_row.get("profiles") or {}).get("full_name", "Faculty"),
+                }
+                if approval_row
+                else {"status": "pending_approval"}
+            )
     return {
         "faculty": faculty.__dict__,
-        "attempts": sessions_res.json() if sessions_res.status_code == 200 else [],
+        "attempts": attempts,
         "case_versions": cases_res.json() if cases_res.status_code == 200 else [],
+    }
+
+
+@router.post("/reports/{report_id}/approve")
+async def approve_report(
+    report_id: str,
+    body: ApproveReportRequest,
+    faculty: Annotated[AuthenticatedUser, Depends(require_faculty)],
+) -> dict[str, Any]:
+    admin = SupabaseAdminClient()
+    rep_res = await admin.rest(
+        "GET", "assessment_reports", params={"id": f"eq.{report_id}", "select": "*"}
+    )
+    if rep_res.status_code != 200 or not rep_res.json():
+        raise HTTPException(status_code=404, detail="Assessment report not found")
+    report = rep_res.json()[0]
+
+    criteria = report["ai_rubric_scores_json"].get("criteria", {})
+    dx_score = float(criteria.get("diagnostic_reasoning", {}).get("score", report["ai_overall_score"]))
+    reason = f"{APPROVAL_PREFIX} {body.note.strip() or 'Approved'}"
+
+    ins_res = await admin.rest(
+        "POST",
+        "assessment_criterion_overrides",
+        json={
+            "report_id": report_id,
+            "criterion_key": "diagnostic_reasoning",
+            "original_ai_score": dx_score,
+            "override_score": dx_score,
+            "override_reason": reason[:500],
+            "overridden_by": faculty.id,
+        },
+        prefer="return=representation",
+    )
+    if ins_res.status_code != 201:
+        raise HTTPException(status_code=400, detail=ins_res.text)
+
+    return {
+        "status": "approved",
+        "approved_by": faculty.full_name or faculty.email,
+        "approved_at": ins_res.json()[0]["created_at"],
     }
 
 
@@ -90,6 +161,8 @@ async def override_criterion(
     )
     latest_overrides: dict[str, float] = {}
     for row in ov_res.json():
+        if str(row.get("override_reason", "")).startswith(APPROVAL_PREFIX):
+            continue
         if row["criterion_key"] not in latest_overrides:
             latest_overrides[row["criterion_key"]] = float(row["override_score"])
 
