@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+frontend/.env.local
+backend/.env
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
