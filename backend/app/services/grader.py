@@ -21,11 +21,7 @@ def compute_deterministic_breakdown(
     rubric: dict[str, Any],
     investigations_json: dict[str, Any],
 ) -> dict[str, Any]:
-    """Scores clinical_examination (20%) and investigation_selection (15%) deterministically.
-
-    Deduplicates repeated clicks per item_key so students aren't double-penalized
-    for re-listening to auscultation or re-checking vitals.
-    """
+    """Scores clinical_examination (20%) and investigation_selection (15%) deterministically."""
     unique_exam_keys = {
         e["item_key"]
         for e in events
@@ -46,14 +42,14 @@ def compute_deterministic_breakdown(
 
     required_labs: list[str] = rubric.get("required_investigations", [])
     if not required_labs:
-        # Case with no required labs (e.g. clinical diagnosis focus): start at 100 minus penalties
         lab_base = 100.0
     else:
         lab_hits = sum(1 for req in required_labs if req in unique_lab_keys)
         lab_base = (lab_hits / len(required_labs)) * 100.0
 
     inappropriate_keys = [
-        k for k in unique_lab_keys
+        k
+        for k in unique_lab_keys
         if k in investigations_json and not investigations_json[k].get("appropriate", True)
     ]
     penalty = 0.0
@@ -88,18 +84,20 @@ def _heuristic_judge_fallback(
     rubric: dict[str, Any],
     det: dict[str, Any],
 ) -> tuple[LLMJudgeOutput, str]:
-    """Deterministic transcript-grounded rubric scorer when GEMINI_API_KEY is unset."""
+    """Case-agnostic transcript-grounded rubric scorer when GEMINI_API_KEY is unset."""
     student_turns = [t for t in transcripts if t["speaker"] == "student"]
     citations: list[EvidenceCitation] = []
 
-    history_checks = [
-        (["when", "start", "migrat", "belly", "hours"], "Pain onset/migration explored"),
-        (["cough", "walk", "worse", "move", "pain"], "Aggravating factors asked"),
-        (["nausea", "vomit", "fever", "eat", "appetite"], "Associated GI/fever symptoms asked"),
-        (["urin", "diarrhea", "bowel", "medic", "surgery", "history"], "Pertinent negatives screened"),
+    req_history: list[str] = rubric.get("required_history_points", [])
+    history_buckets = [
+        ["when", "start", "migrat", "duration", "long", "how"],
+        ["worse", "cough", "walk", "light", "flat", "dust", "trigger", "pain", "tingl"],
+        ["nausea", "vomit", "fever", "rash", "wheez", "thirst", "appetite", "weight", "vision"],
+        ["urin", "bleed", "stool", "medic", "history", "red", "neck", "stiff", "ulcer"],
     ]
+
     hist_hits = 0
-    for keywords, _desc in history_checks:
+    for idx, keywords in enumerate(history_buckets):
         matched = next(
             (t for t in student_turns if any(k in t["content"].lower() for k in keywords)), None
         )
@@ -113,9 +111,19 @@ def _heuristic_judge_fallback(
                     verdict="strength",
                 )
             )
-    history_score = round((hist_hits / len(history_checks)) * 100.0, 2)
+        elif idx < len(req_history):
+            citations.append(
+                EvidenceCitation(
+                    criterion_key="medical_history",
+                    turn_index=None,
+                    quote=f"Missed history probe: {req_history[idx]}",
+                    verdict="deduction",
+                )
+            )
 
-    comm_score = 90.0 if len(student_turns) >= 3 else (70.0 if student_turns else 30.0)
+    history_score = round((hist_hits / len(history_buckets)) * 100.0, 2)
+
+    comm_score = 90.0 if len(student_turns) >= 3 else (70.0 if student_turns else 35.0)
     if student_turns:
         citations.append(
             EvidenceCitation(
@@ -128,7 +136,8 @@ def _heuristic_judge_fallback(
 
     expected_dx = rubric.get("expected_primary_diagnosis", "").lower()
     sub_dx = (session.get("submitted_diagnosis") or "").lower()
-    dx_match = any(tok in sub_dx for tok in expected_dx.split() if len(tok) > 3)
+    key_tokens = [tok for tok in expected_dx.split() if len(tok) > 3 and tok not in ("acute", "with", "type")]
+    dx_match = any(tok in sub_dx for tok in key_tokens)
     diff_text = (session.get("submitted_differential") or "").lower()
     dx_score = 92.0 if (dx_match and len(diff_text) > 5) else (78.0 if dx_match else 35.0)
     citations.append(
@@ -141,15 +150,20 @@ def _heuristic_judge_fallback(
     )
 
     mgmt_text = (session.get("submitted_management") or "").lower()
-    mgmt_tokens = ["npo", "nothing", "fluid", "iv", "surg", "appendec", "analges", "pain"]
-    mgmt_hits = sum(1 for tok in mgmt_tokens if tok in mgmt_text)
-    mgmt_score = round(min(100.0, 35.0 + mgmt_hits * 15.0), 2)
+    expected_mgmt_tokens = {
+        tok.strip(".,()/").lower()
+        for line in rubric.get("expected_management", [])
+        for tok in line.split()
+        if len(tok.strip(".,()/")) > 3
+    }
+    mgmt_hits = sum(1 for tok in expected_mgmt_tokens if tok in mgmt_text)
+    mgmt_score = round(min(100.0, 35.0 + mgmt_hits * 12.0), 2)
     citations.append(
         EvidenceCitation(
             criterion_key="management_plan",
             turn_index=None,
             quote=f"Submitted management: {session.get('submitted_management', '')[:160]}",
-            verdict="strength" if mgmt_hits >= 2 else "deduction",
+            verdict="strength" if mgmt_hits >= 3 else "deduction",
         )
     )
 
@@ -176,7 +190,7 @@ def _heuristic_judge_fallback(
         medical_history={"score": history_score, "rationale": f"Covered {hist_hits}/4 core history areas."},
         patient_communication={"score": comm_score, "rationale": f"Conducted {len(student_turns)} consultation turns."},
         diagnostic_reasoning={"score": dx_score, "rationale": "Evaluated primary diagnosis and differential match."},
-        management_plan={"score": mgmt_score, "rationale": "Checked acute surgical/supportive management steps."},
+        management_plan={"score": mgmt_score, "rationale": "Checked alignment with approved management protocol."},
         clinical_examination_note=f"Checked: {', '.join(det['exam_keys_checked']) or 'none'}.",
         investigation_selection_note=f"Ordered: {', '.join(det['lab_keys_ordered']) or 'none'}.",
         feedback_summary=(
