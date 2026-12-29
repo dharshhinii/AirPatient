@@ -21,7 +21,7 @@ from app.services.clinical_service import (
     get_owned_session,
 )
 from app.services.grader import run_hybrid_grading
-from app.services.patient_ai import generate_patient_reply
+from app.services.patient_ai import default_posture_for_profile, generate_patient_reply
 
 router = APIRouter(prefix="/api/v1/sessions", tags=["sessions"])
 
@@ -100,6 +100,7 @@ async def start_session(
     session = sess_res.json()[0]
 
     opening = secrets["patient_profile_json"].get("opening_statement", "")
+    initial_posture = default_posture_for_profile(secrets["patient_profile_json"])
     if opening:
         await admin.rest(
             "POST",
@@ -111,7 +112,7 @@ async def start_session(
                 "input_channel": "text",
                 "content": opening,
                 "emotion_tag": "anxious",
-                "posture_tag": "guarding_abdomen",
+                "posture_tag": initial_posture,
             },
         )
 
