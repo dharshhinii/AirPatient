@@ -52,9 +52,10 @@ flowchart LR
 | **Step 1** | ✅ Done | Monorepo scaffold, AirBrain UI shell, pinned Frontend & Backend deps, builds & tests green |
 | **CI Setup** | ✅ Done | GitHub Actions workflow (`.github/workflows/ci.yml`) for Frontend & Backend checks |
 | **GitHub Push** | ✅ Done | All commits pushed to `dharshhinii/AirPatient` (`main`, using `http.sslbackend=openssl`) |
-| **Step 2** | ✅ SQL Written | Patched `001_initial_schema.sql` + `002_storage_buckets.sql` ready to execute in Supabase SQL Editor |
-| **Step 3** | ⏳ Next | Apply migrations in Supabase, seed 3 test accounts & run the 5 security smoke tests |
-| **Steps 4–10** | 📋 Planned | Case 1 → APIs → Voice/Grader → 2D UI → 3D Avatar → Full App → AR/VR & Evals |
+| **Step 2** | ✅ Done | Migrations `001`–`003` applied on live Supabase DB & Storage buckets verified |
+| **Step 3** | ✅ Done | 3 test accounts seeded & all 7 live security smoke tests passed (`pytest` + `ruff`) |
+| **Step 4** | ⏳ Next | Author Case 1 JSON (Abdominal Pain), seed dev DB & start parallel medical review |
+| **Steps 5–10** | 📋 Planned | APIs → Voice/Grader → 2D UI → 3D Avatar → Full App → AR/VR & Evals |
 
 ---
 
@@ -110,21 +111,24 @@ flowchart LR
 
 ---
 
-### Step 3: Seed 3 Test Accounts & Run Security Smoke Tests — `⏳ Next`
-* **What we will build:**
-  * 3 test accounts: `student`, `faculty_author` (`is_medical_approver = false`), and `medical_approver` (`is_medical_approver = true`).
-  * `backend/tests/test_security_smoke.py` running 5 checks against the live database:
-    1. Student gets `42501` permission denied on `case_version_secrets`.
-    2. Student cannot write to transcripts, events, or assessment reports.
-    3. User metadata edits (`role: 'faculty'`) cannot escalate `profiles.role`.
-    4. Non-approvers and self-approvers cannot approve a case version.
-    5. Submitted sessions reject diagnosis edits and late evidence inserts.
-* **Why we do it:**
-  * Proves every lock works *before* building app logic on top of it. (Two separate faculty accounts are needed because the trigger blocks self-approval.)
+### Step 3: Seed 3 Test Accounts & Run Security Smoke Tests — `✅ Completed`
+* **What we built & verified:**
+  * [config.py](file:///d:/AirBrain/AirPatient/backend/app/core/config.py) and [supabase_admin.py](file:///d:/AirBrain/AirPatient/backend/app/core/supabase_admin.py) (`sb_secret_` via `apikey` header + non-browser `User-Agent`).
+  * [003_grant_service_role.sql](file:///d:/AirBrain/AirPatient/supabase/migrations/003_grant_service_role.sql) (caught and fixed a live `42501 permission denied` for `service_role` before writing any feature code!).
+  * [test_security_smoke.py](file:///d:/AirBrain/AirPatient/backend/tests/test_security_smoke.py) — automatically ensures the 3 test profiles (`student`, `faculty_author`, `medical_approver`) and verifies all 7 live DB/RLS/trigger/RPC/storage locks:
+    1. Student (`sb_publishable_`) blocked from reading `case_version_secrets`.
+    2. Student blocked from writing `session_transcripts` / `assessment_reports`.
+    3. `auth.updateUser` metadata tampering cannot escalate `profiles.role`.
+    4. Non-approver and self-approving faculty blocked from setting `status = 'approved'`.
+    5. Approved `case_version_secrets` cannot be edited or repointed to a draft.
+    6. Submitted sessions reject edits, status reversions, late inserts, and pass atomic `complete_session_grading(...)` RPC.
+    7. `clinical_cases` RLS shows approved cases only, and private `clinical-assets` storage blocks student listing.
+* **Why we did it:**
+  * Running smoke tests against the live database immediately surfaced and fixed the missing `service_role` grant before Steps 4–10 depended on it.
 
 ---
 
-### Step 4: Author Case 1 JSON & Start Medical Review — `📋 Planned`
+### Step 4: Author Case 1 JSON & Start Medical Review — `⏳ Next`
 * **What we will build:**
   * `supabase/seed/cases/case_01_abdominal_pain.json` (fictional patient Arjun Nair — Acute Appendicitis) matching the `case_version_secrets` contract.
   * Send a copy to a qualified doctor/reviewer **in parallel** while coding continues using the dev-seeded test approver.
