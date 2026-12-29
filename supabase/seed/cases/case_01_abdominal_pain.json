@@ -1,0 +1,140 @@
+{
+  "slug": "acute-appendicitis-arjun-nair",
+  "category": "abdominal_pain",
+  "version_num": 1,
+  "title": "Acute Right Lower Quadrant Abdominal Pain",
+  "chief_complaint": "Sharp pain in the lower right side of my stomach since last night.",
+  "patient_display_name": "Arjun Nair",
+  "patient_age": 24,
+  "patient_gender": "Male",
+  "avatar_glb_path": "avatars/arjun_procedural_v1",
+  "patient_profile_json": {
+    "persona_name": "Arjun Nair (Fictional)",
+    "demographics": "24-year-old male engineering student",
+    "communication_style": "Uncomfortable, speaks in short sentences when pain spikes, uses layperson terms only.",
+    "opening_statement": "Doctor, I have had a really sharp pain in the lower right side of my stomach since last night.",
+    "symptom_truth_table": {
+      "onset_and_migration": "Started as dull ache around belly button 18 hours ago; moved to lower right side 6 hours ago.",
+      "aggravating_factors": "Worse when coughing, walking, or going over speed bumps on my bike.",
+      "associated_symptoms": "Felt nauseous this morning and skipped breakfast; mild feverish feeling; no vomiting yet.",
+      "pertinent_negatives": "No burning urination, no diarrhea, no prior abdominal surgery, no regular medications."
+    },
+    "strict_guardrails": [
+      "NEVER say medical diagnoses or signs like 'appendicitis', 'McBurney point', or 'rebound tenderness'.",
+      "Reveal associated symptoms and pertinent negatives ONLY when the student specifically asks.",
+      "If asked for vitals, blood tests, or physical exam results, politely ask the doctor to check using the exam tools.",
+      "Trigger set_expression('wince') and set_posture('guarding_abdomen') when describing movement or coughing pain; set_expression('anxious') when worried."
+    ]
+  },
+  "examinations_json": {
+    "vitals": {
+      "label": "Vital Signs",
+      "hr": "104 bpm (Mild tachycardia)",
+      "bp": "118/76 mmHg",
+      "temp": "38.1 C (Low-grade fever)",
+      "rr": "20 /min",
+      "spo2": "99% on room air",
+      "appropriate": true
+    },
+    "heart_sounds": {
+      "label": "Heart Auscultation",
+      "audio_type": "heart_normal_tachy",
+      "text": "Normal S1, S2; mild tachycardia (104 bpm); no murmurs.",
+      "appropriate": true
+    },
+    "lung_sounds": {
+      "label": "Lung Auscultation",
+      "audio_type": "lung_clear",
+      "text": "Bilateral equal vesicular breath sounds; no wheezes or crackles.",
+      "appropriate": true
+    },
+    "abdomen_inspection": {
+      "label": "Abdominal Inspection",
+      "text": "Flat abdomen, reduced movement on right lower quadrant during respiration.",
+      "appropriate": true
+    },
+    "abdomen_palpation": {
+      "label": "Abdominal Palpation (RLQ)",
+      "text": "Marked tenderness and localized guarding in right iliac fossa; positive rebound tenderness.",
+      "appropriate": true
+    },
+    "rovsing_sign": {
+      "label": "Rovsing's Sign",
+      "text": "Palpation of left lower quadrant elicits pain in the right lower quadrant (Positive).",
+      "appropriate": true
+    },
+    "general_exam": {
+      "label": "General Physical Exam",
+      "text": "Mildly dehydrated mucosa; alert and oriented; no pallor or icterus.",
+      "appropriate": true
+    }
+  },
+  "investigations_json": {
+    "CBC": {
+      "label": "Complete Blood Count (CBC)",
+      "result": "WBC 14,800/uL (Neutrophils 84%), Hb 14.2 g/dL, Platelets 260,000/uL",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "CRP": {
+      "label": "C-Reactive Protein (CRP)",
+      "result": "48 mg/L (Elevated; Ref < 5 mg/L)",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "Urine_Routine": {
+      "label": "Urine Routine & Microscopy",
+      "result": "Normal; negative for nitrites, leukocyte esterase, and RBCs",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "USG_Abdomen": {
+      "label": "Ultrasound (USG) Abdomen & Pelvis",
+      "result": "Non-compressible blind-ending tubular structure (9 mm) in RIF with periappendiceal fat stranding.",
+      "appropriate": true,
+      "cost_tier": "medium"
+    },
+    "Chest_XRay": {
+      "label": "Chest X-Ray (PA View)",
+      "result": "Normal cardiac silhouette and clear lung fields.",
+      "appropriate": false,
+      "cost_tier": "medium"
+    },
+    "MRI_Brain": {
+      "label": "MRI Brain (Plain)",
+      "result": "No acute intracranial abnormality.",
+      "appropriate": false,
+      "cost_tier": "high"
+    }
+  },
+  "rubric_json": {
+    "expected_primary_diagnosis": "Acute Appendicitis",
+    "acceptable_differentials": [
+      "Mesenteric lymphadenitis",
+      "Right ureteric colic",
+      "Meckel diverticulitis"
+    ],
+    "required_history_points": [
+      "Pain migration (periumbilical to RIF)",
+      "Duration & progression",
+      "Nausea/anorexia & fever",
+      "Urinary/bowel symptom screen"
+    ],
+    "required_exams": ["vitals", "abdomen_palpation"],
+    "required_investigations": ["CBC", "USG_Abdomen"],
+    "expected_management": [
+      "Keep NPO",
+      "IV isotonic fluids",
+      "Appropriate analgesia",
+      "Urgent general surgery consult for appendectomy"
+    ],
+    "weights": {
+      "medical_history": 20,
+      "patient_communication": 15,
+      "clinical_examination": 20,
+      "investigation_selection": 15,
+      "diagnostic_reasoning": 15,
+      "management_plan": 15
+    }
+  }
+}
