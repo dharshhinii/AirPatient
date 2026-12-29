@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Brain, Lock, Mail, Sparkles } from "lucide-react";
+import { Lock, Mail, UserCheck } from "lucide-react";
 
 import { supabase } from "@/lib/supabaseClient";
 
@@ -39,17 +39,17 @@ export default function LoginPage() {
 
   return (
     <main className="ab-grid-bg flex min-h-screen flex-col items-center justify-center px-6 py-12">
-      <div className="ab-glass w-full max-w-md rounded-2xl p-8 shadow-2xl">
+      <div className="ab-glass w-full max-w-md rounded-xl p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500">
-            <Brain className="h-5 w-5 text-slate-950" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#14b8a6] font-[family-name:var(--font-space-grotesk)] text-sm font-bold text-slate-950">
+            AP
           </div>
           <div>
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-white">
-              AirPatient XR Sign In
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold text-white">
+              Sign in to AirPatient XR
             </h1>
             <p className="text-xs text-[var(--ab-text-muted)]">
-              Role-isolated Supabase Auth (Student & Faculty)
+              Access student OSCE cases or faculty grading review
             </p>
           </div>
         </div>
@@ -65,7 +65,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@airpatient.test"
-                className="w-full rounded-xl border border-[var(--ab-border)] bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-[#14b8a6]"
               />
             </div>
           </div>
@@ -80,13 +80,13 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full rounded-xl border border-[var(--ab-border)] bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] py-2 pl-9 pr-3 text-sm text-white outline-none focus:border-[#14b8a6]"
               />
             </div>
           </div>
 
           {error && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-lg border border-rose-500/30 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
               {error}
             </div>
           )}
@@ -94,17 +94,16 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 py-2.5 text-sm font-semibold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
+            className="w-full rounded-lg bg-[#14b8a6] py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-[#2dd4bf] disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        {/* Quick 1-Click Demo Logins */}
         <div className="mt-6 border-t border-[var(--ab-border)] pt-5">
-          <div className="mb-3 flex items-center gap-1.5 text-xs font-medium text-sky-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Quick Demo Access (Seeded Accounts)
+          <div className="mb-3 flex items-center gap-1.5 text-xs font-medium text-slate-300">
+            <UserCheck className="h-3.5 w-3.5 text-[#14b8a6]" />
+            Demo Accounts
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -113,9 +112,9 @@ export default function LoginPage() {
               onClick={() =>
                 void signInWithPassword("student@airpatient.test", "AirPatientDemo#2026", "/student")
               }
-              className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200 transition hover:bg-sky-500/20"
+              className="rounded-lg border border-[var(--ab-border)] bg-[var(--ab-surface-elevated)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-[#14b8a6]/60"
             >
-              Demo Student
+              Student (Rohan)
             </button>
             <button
               type="button"
@@ -123,9 +122,9 @@ export default function LoginPage() {
               onClick={() =>
                 void signInWithPassword("approver@airpatient.test", "AirPatientDemo#2026", "/faculty")
               }
-              className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
+              className="rounded-lg border border-[var(--ab-border)] bg-[var(--ab-surface-elevated)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-[#14b8a6]/60"
             >
-              Demo Faculty
+              Faculty (Dr. Menon)
             </button>
           </div>
         </div>
@@ -134,7 +133,7 @@ export default function LoginPage() {
           href="/"
           className="mt-6 inline-block text-xs font-medium text-[var(--ab-text-muted)] hover:text-white"
         >
-          ← Back to AirPatient XR home
+          ← Back to overview
         </Link>
       </div>
     </main>
