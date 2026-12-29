@@ -1,0 +1,124 @@
+{
+  "slug": "dengue-fever-meera-krishnan",
+  "category": "fever",
+  "version_num": 1,
+  "title": "Acute High-Grade Fever with Myalgia",
+  "chief_complaint": "I have had a high fever with severe body aches and chills for four days.",
+  "patient_display_name": "Meera Krishnan",
+  "patient_age": 29,
+  "patient_gender": "Female",
+  "avatar_glb_path": "avatars/meera_procedural_v1",
+  "patient_profile_json": {
+    "persona_name": "Meera Krishnan (Fictional)",
+    "demographics": "29-year-old female school teacher",
+    "communication_style": "Exhausted, speaks softly, winces with headache behind eyes, layperson terms only.",
+    "opening_statement": "Doctor, I've had a high fever and terrible body pain for the last four days.",
+    "symptom_truth_table": {
+      "onset_and_migration": "Fever came on suddenly 4 days ago, reaching 103 F with chills and pain behind my eyes.",
+      "aggravating_factors": "Pain gets worse when I move my eyes or try to stand up; paracetamol helps only briefly.",
+      "associated_symptoms": "Noticeable red flat rash on my forearms since yesterday, mild nausea, and poor appetite.",
+      "pertinent_negatives": "No bleeding gums, no dark stools, no productive cough, no burning urination, no recent travel outside city."
+    },
+    "strict_guardrails": [
+      "NEVER say 'dengue', 'thrombocytopenia', or 'petechiae'.",
+      "Reveal rash, warning signs, and negatives ONLY when asked.",
+      "Politely ask the student to use exam/lab tools for vitals, tourniquet test, or blood counts."
+    ]
+  },
+  "examinations_json": {
+    "vitals": {
+      "label": "Vital Signs",
+      "hr": "108 bpm (Tachycardia)",
+      "bp": "102/68 mmHg (Mild hypotension)",
+      "temp": "39.4 C (High-grade fever)",
+      "rr": "20 /min",
+      "spo2": "98% on room air",
+      "appropriate": true
+    },
+    "heart_sounds": {
+      "label": "Heart Auscultation",
+      "audio_type": "heart_normal_tachy",
+      "text": "Normal S1, S2; tachycardia at 108 bpm; no murmurs.",
+      "appropriate": true
+    },
+    "lung_sounds": {
+      "label": "Lung Auscultation",
+      "audio_type": "lung_clear",
+      "text": "Bilateral clear vesicular breath sounds; no basal crepitations.",
+      "appropriate": true
+    },
+    "skin_rash_exam": {
+      "label": "Skin & Petechiae Check",
+      "text": "Blanching erythematous maculopapular rash over forearms and trunk; scattered fine petechiae on shins.",
+      "appropriate": true
+    },
+    "tourniquet_test": {
+      "label": "Capillary Fragility (Tourniquet) Test",
+      "text": "Positive: 18 petechiae per 2.5 cm square after 5 minutes cuff inflation.",
+      "appropriate": true
+    },
+    "abdomen_palpation": {
+      "label": "Abdominal Examination",
+      "text": "Mild right hypochondrial tenderness; liver palpable 1 cm below costal margin; no guarding.",
+      "appropriate": true
+    }
+  },
+  "investigations_json": {
+    "CBC": {
+      "label": "Complete Blood Count (Platelets & Hct)",
+      "result": "WBC 3,100/uL (Leukopenia), Platelets 68,000/uL (Low), Hematocrit 44%",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "Dengue_NS1_IgM": {
+      "label": "Dengue NS1 Antigen & IgM ELISA",
+      "result": "Dengue NS1 Antigen: Positive; Dengue IgM: Equivocal",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "Malaria_Smear_RDT": {
+      "label": "Peripheral Smear / Malaria RDT",
+      "result": "Negative for malaria parasites.",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "LFT": {
+      "label": "Liver Function Tests (LFT)",
+      "result": "AST 142 U/L, ALT 118 U/L (Mild transaminitis), Bilirubin 0.9 mg/dL",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "CT_Head": {
+      "label": "CT Brain (Plain)",
+      "result": "Normal study; no intracranial pathology.",
+      "appropriate": false,
+      "cost_tier": "high"
+    }
+  },
+  "rubric_json": {
+    "expected_primary_diagnosis": "Dengue Fever",
+    "acceptable_differentials": ["Malaria", "Chikungunya", "Enteric Fever", "Viral Fever"],
+    "required_history_points": [
+      "Fever duration & pattern",
+      "Retro-orbital headache & myalgia",
+      "Warning signs screen (bleeding, vomiting, abdominal pain)",
+      "Rash onset"
+    ],
+    "required_exams": ["vitals", "skin_rash_exam"],
+    "required_investigations": ["CBC", "Dengue_NS1_IgM"],
+    "expected_management": [
+      "Oral/IV isotonic hydration with strict input-output monitoring",
+      "Paracetamol for fever (avoid NSAIDs/aspirin)",
+      "Daily platelet and hematocrit monitoring",
+      "Warn on bleeding/plasma-leakage red flags"
+    ],
+    "weights": {
+      "medical_history": 20,
+      "patient_communication": 15,
+      "clinical_examination": 20,
+      "investigation_selection": 15,
+      "diagnostic_reasoning": 15,
+      "management_plan": 15
+    }
+  }
+}
