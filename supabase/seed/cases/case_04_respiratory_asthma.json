@@ -1,0 +1,108 @@
+{
+  "slug": "acute-asthma-lakshmi-devi",
+  "category": "respiratory",
+  "version_num": 1,
+  "title": "Acute Breathlessness & Expiratory Wheeze",
+  "chief_complaint": "I am having trouble catching my breath and my chest is whistling since last evening.",
+  "patient_display_name": "Lakshmi Devi",
+  "patient_age": 52,
+  "patient_gender": "Female",
+  "avatar_glb_path": "avatars/lakshmi_procedural_v1",
+  "patient_profile_json": {
+    "persona_name": "Lakshmi Devi (Fictional)",
+    "demographics": "52-year-old female tailor",
+    "communication_style": "Breathless, speaks in shorter phrases, sitting upright leaning slightly forward.",
+    "opening_statement": "Doctor... I've been struggling to breathe since last night and my chest keeps whistling.",
+    "symptom_truth_table": {
+      "onset_and_migration": "Started yesterday evening after dusting old fabric bolts; worsened overnight.",
+      "aggravating_factors": "Lying flat makes breathing much harder; cold air and dust trigger coughing fits.",
+      "associated_symptoms": "Dry tight cough and audible chest whistling; had similar childhood/adult wheezing spells, uses an inhaler occasionally.",
+      "pertinent_negatives": "No high fever, no blood-streaked sputum, no crushing chest pain radiating to arm, no leg swelling."
+    },
+    "strict_guardrails": [
+      "NEVER say 'bronchial asthma' or 'polyphonic wheeze'.",
+      "Reveal inhaler history and negative red flags ONLY when asked.",
+      "Ask the doctor to use exam tools for SpO2, vitals, or lung sounds."
+    ]
+  },
+  "examinations_json": {
+    "vitals": {
+      "label": "Vital Signs",
+      "hr": "112 bpm (Tachycardia)",
+      "bp": "132/82 mmHg",
+      "temp": "37.0 C (Afebrile)",
+      "rr": "26 /min (Tachypnea)",
+      "spo2": "92% on room air (Hypoxemia)",
+      "appropriate": true
+    },
+    "lung_sounds": {
+      "label": "Lung Auscultation",
+      "audio_type": "lung_wheeze",
+      "text": "Bilateral diffuse high-pitched polyphonic expiratory wheezes with prolonged expiration.",
+      "appropriate": true
+    },
+    "heart_sounds": {
+      "label": "Heart Auscultation",
+      "audio_type": "heart_normal_tachy",
+      "text": "Normal S1, S2; tachycardia 112 bpm; no S3 gallop.",
+      "appropriate": true
+    },
+    "accessory_muscles": {
+      "label": "Work of Breathing & Chest Exam",
+      "text": "Visible sternocleidomastoid accessory muscle use; speaking in 4-5 word phrases; resonant percussion.",
+      "appropriate": true
+    }
+  },
+  "investigations_json": {
+    "PEFR": {
+      "label": "Bedside Peak Expiratory Flow (PEFR)",
+      "result": "190 L/min (~45% of predicted personal best)",
+      "appropriate": true,
+      "cost_tier": "low"
+    },
+    "ABG": {
+      "label": "Arterial Blood Gas (ABG)",
+      "result": "pH 7.45, PaCO2 33 mmHg, PaO2 64 mmHg (Mild respiratory alkalosis + hypoxemia)",
+      "appropriate": true,
+      "cost_tier": "medium"
+    },
+    "Chest_XRay": {
+      "label": "Chest X-Ray (Portable AP)",
+      "result": "Hyperinflated lung fields; no focal consolidation or pneumothorax.",
+      "appropriate": true,
+      "cost_tier": "medium"
+    },
+    "MRI_Chest": {
+      "label": "MRI Thorax",
+      "result": "Not indicated in acute bronchospasm.",
+      "appropriate": false,
+      "cost_tier": "high"
+    }
+  },
+  "rubric_json": {
+    "expected_primary_diagnosis": "Acute Exacerbation of Bronchial Asthma",
+    "acceptable_differentials": ["COPD Exacerbation", "Acute Bronchitis", "Cardiac Asthma"],
+    "required_history_points": [
+      "Dyspnea & wheeze onset/triggers",
+      "Prior wheezing / inhaler use",
+      "Trigger exposure (dust)",
+      "Infection/cardiac red-flag screen"
+    ],
+    "required_exams": ["vitals", "lung_sounds"],
+    "required_investigations": ["PEFR", "Chest_XRay"],
+    "expected_management": [
+      "Supplemental oxygen targeting SpO2 93-95%",
+      "Nebulized SABA (salbutamol) + ipratropium",
+      "Systemic corticosteroids (IV hydrocortisone or oral prednisolone)",
+      "Reassess PEFR & work of breathing closely"
+    ],
+    "weights": {
+      "medical_history": 20,
+      "patient_communication": 15,
+      "clinical_examination": 20,
+      "investigation_selection": 15,
+      "diagnostic_reasoning": 15,
+      "management_plan": 15
+    }
+  }
+}
