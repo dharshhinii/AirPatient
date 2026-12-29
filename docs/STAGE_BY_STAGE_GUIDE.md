@@ -51,8 +51,10 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Step 1** | ✅ Done | Monorepo scaffold, AirBrain UI shell, pinned Frontend & Backend deps, builds & tests green |
 | **CI Setup** | ✅ Done | GitHub Actions workflow (`.github/workflows/ci.yml`) for Frontend & Backend checks |
-| **Step 2** | ⏳ Next | Supabase project + patched `001_initial_schema.sql` + Storage buckets |
-| **Steps 3–10** | 📋 Planned | Security smoke tests → Case 1 → APIs → Voice/Grader → 2D UI → 3D Avatar → Full App → AR/VR & Evals |
+| **GitHub Push** | ✅ Done | All commits pushed to `dharshhinii/AirPatient` (`main`, using `http.sslbackend=openssl`) |
+| **Step 2** | ✅ SQL Written | Patched `001_initial_schema.sql` + `002_storage_buckets.sql` ready to execute in Supabase SQL Editor |
+| **Step 3** | ⏳ Next | Apply migrations in Supabase, seed 3 test accounts & run the 5 security smoke tests |
+| **Steps 4–10** | 📋 Planned | Case 1 → APIs → Voice/Grader → 2D UI → 3D Avatar → Full App → AR/VR & Evals |
 
 ---
 
@@ -86,26 +88,29 @@ flowchart LR
 
 ---
 
-### Step 2: Supabase Database, Security Rules & Storage — `⏳ Next`
-* **What we will build:**
-  * `supabase/migrations/001_initial_schema.sql` containing all 10 tables, triggers, indexes, RLS policies, and an atomic grading RPC function.
-  * Two Supabase Storage buckets:
-    * **Public bucket:** Meshopt `.glb` 3D avatars (cached fast by browsers).
-    * **Private bucket:** Heart/lung auscultation `.mp3` clips and lab scan images (served only via 60-second signed URLs).
-* **Important security fixes included (from our blueprint audit):**
-  * Split `case_versions` (student-safe metadata) from `case_version_secrets` (persona, labs, vitals, rubric — `REVOKE ALL`, zero client RLS policies).
-  * Restore the missing `clinical_cases` `SELECT` policy so approved cases are readable.
-  * Fix `case_version_secrets` trigger to check `old.case_version_id` on `INSERT/UPDATE/DELETE` so approved secrets cannot be re-pointed or edited.
-  * Add `case_assignments` trigger verifying assigned cases are approved and belong to valid student/faculty roles.
-  * Lock all submitted/graded columns on `simulation_sessions` while still allowing `grading_status` updates (`pending`, `processing`, `completed`, `failed`).
-  * Keep `assessment_criterion_overrides` append-only for a clean audit trail.
-  * Wrap `(select public.is_faculty())` in RLS policies so Postgres caches it per query instead of per row.
-* **Why we do it:**
-  * Security lives in the database itself. Even if someone inspects browser network calls or manipulates the frontend, PostgreSQL refuses unauthorized reads/writes.
+### Step 2: Supabase Database, Security Rules & Storage — `✅ SQL Written`
+* **What we built:**
+  * [001_initial_schema.sql](file:///d:/AirBrain/AirPatient/supabase/migrations/001_initial_schema.sql) — all 10 normalized tables, state-machine & immutability triggers, atomic grading RPC (`complete_session_grading`), performance indexes, privilege revocations, and read-only RLS policies.
+  * [002_storage_buckets.sql](file:///d:/AirBrain/AirPatient/supabase/migrations/002_storage_buckets.sql) — two Storage buckets:
+    * **Public bucket (`avatars`):** Meshopt `.glb` 3D avatars (cached fast by browsers, non-secret).
+    * **Private bucket (`clinical-assets`):** Heart/lung auscultation `.mp3` clips and lab scan images (zero client `SELECT` policy; served strictly via 60-second signed URLs from FastAPI).
+  * [supabase/README.md](file:///d:/AirBrain/AirPatient/supabase/README.md) — exact order to execute the migrations.
+* **Security fixes baked into `001_initial_schema.sql` (and why):**
+  * **Public vs. Secret split:** `case_versions` (student-safe metadata) vs. `case_version_secrets` (persona, labs, vitals, rubric — `REVOKE ALL`, zero client RLS policies) so students can never peek at answer keys via `sb_publishable_`.
+  * **Restored `clinical_cases_select` policy:** Students only see clinical cases that have an approved version; faculty see all. (Previously missing, which caused total lockout under RLS.)
+  * **Closed `case_version_secrets` `INSERT/UPDATE/DELETE` bypass:** Trigger checks `new.case_version_id` on `INSERT` and `old.case_version_id` on `UPDATE`/`DELETE`, and forbids changing `case_version_id` so approved secrets can never be repointed to a draft.
+  * **Full `case_versions` approval & immutability gate:** Blocks direct `INSERT` as approved/archived, enforces `pending_review -> approved`, requires a matching `case_version_secrets` row, blocks self-approval (`approved_by = created_by`), locks all metadata columns on `approved -> archived`, and blocks `DELETE` on approved/archived versions.
+  * **`case_assignments` & session assignment triggers:** Enforces assigning only approved versions to real `student` profiles by real `faculty` profiles, and verifies `simulation_sessions.assignment_id` matches `(student_id, case_version_id)`.
+  * **Complete `simulation_sessions` lock + restart-safe grading fields:** Adds `grading_status`, `grading_attempts`, `grading_error`; locks all student/submitted columns and prevents reverting `submitted -> active/abandoned` while still allowing the grading worker to advance `submitted -> graded`.
+  * **Atomic grading RPC (`complete_session_grading`):** Inserts `assessment_reports` and flips `simulation_sessions.status = 'graded'` in one PostgreSQL transaction (`service_role` only) so crashes can never leave half-graded states.
+  * **Flexible categories & append-only overrides:** Replaces hardcoded 5-category `CHECK` with `length(trim(category)) between 2 and 64` (unblocking Module 9 custom cases), keeps `assessment_criterion_overrides` append-only for full audit history, and leaves `session_events` free of unique constraints so students can replay audio/re-check vitals (deduplication happens in the scorer).
+  * **Cached RLS & indexes:** Wraps both `(select auth.uid())` and `(select public.is_faculty())` in every policy and adds indexes on all hot foreign keys and the grading queue.
+* **Your action to finish Step 2:**
+  * Run `001_initial_schema.sql` then `002_storage_buckets.sql` in your Supabase SQL Editor.
 
 ---
 
-### Step 3: Seed 3 Test Accounts & Run Security Smoke Tests — `📋 Planned`
+### Step 3: Seed 3 Test Accounts & Run Security Smoke Tests — `⏳ Next`
 * **What we will build:**
   * 3 test accounts: `student`, `faculty_author` (`is_medical_approver = false`), and `medical_approver` (`is_medical_approver = true`).
   * `backend/tests/test_security_smoke.py` running 5 checks against the live database:
