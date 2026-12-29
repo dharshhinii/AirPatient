@@ -59,6 +59,24 @@ export function playAuscultationClip(audioType: string): () => void {
       }, i * 575);
       timers.push(id);
     }
+  } else if (audioType === "lung_wheeze") {
+    // Polyphonic expiratory wheeze (high-pitched musical tones on expiration)
+    const freqs = [380, 510, 640];
+    const t0 = ctx.currentTime;
+    freqs.forEach((f) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, t0);
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(0.055, t0 + 0.55);
+      gain.gain.linearRampToValueAtTime(0.001, t0 + 1.45);
+      gain.gain.linearRampToValueAtTime(0.055, t0 + 2.15);
+      gain.gain.linearRampToValueAtTime(0.001, t0 + 3.15);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 3.2);
+    });
   } else {
     // Vesicular lung breath sounds (2 smooth inhale-exhale cycles of low-passed noise)
     const bufferSize = ctx.sampleRate * 3.6;
