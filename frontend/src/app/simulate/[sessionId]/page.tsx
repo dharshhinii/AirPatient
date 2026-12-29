@@ -24,8 +24,8 @@ import { playAuscultationClip, speakPatientReply } from "@/lib/audio";
 const PatientScene = dynamic(() => import("@/components/xr/PatientScene"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[420px] items-center justify-center rounded-2xl border border-[var(--ab-border)] bg-slate-950 text-sm text-slate-400">
-      Initializing 3D / WebXR Consultation Room...
+    <div className="flex h-full min-h-[440px] items-center justify-center rounded-xl border border-[var(--ab-border)] bg-[#0b1017] text-sm text-slate-400">
+      Loading Examination Room...
     </div>
   ),
 });
@@ -62,6 +62,13 @@ interface WorkspacePayload {
   revealed_investigations: Record<string, { key: string; label: string; result: string }>;
 }
 
+const QUICK_PROMPTS = [
+  "When did this start and how has it progressed?",
+  "What makes the symptoms worse or better?",
+  "Any fever, nausea, or other associated symptoms?",
+  "Any past medical history, medications, or red flags?",
+];
+
 export default function SimulateWorkspacePage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const router = useRouter();
@@ -75,7 +82,7 @@ export default function SimulateWorkspacePage() {
   >({});
 
   const [emotion, setEmotion] = useState("anxious");
-  const [posture, setPosture] = useState("guarding_abdomen");
+  const [posture, setPosture] = useState("idle_seated");
   const [mode, setMode] = useState<"web3d" | "ar" | "vr">("web3d");
   const mouthOpenRef = useRef(0);
 
@@ -136,7 +143,7 @@ export default function SimulateWorkspacePage() {
         ws.onmessage = (event) => {
           const msg = JSON.parse(event.data as string);
           if (msg.type === "ready") {
-            setWsStatus(msg.mode ?? "connected");
+            setWsStatus(msg.mode === "gemini-live-1" ? "Live Audio" : "Connected");
           } else if (msg.type === "expression" && msg.emotion) {
             setEmotion(msg.emotion);
           } else if (msg.type === "posture" && msg.state) {
@@ -153,10 +160,10 @@ export default function SimulateWorkspacePage() {
           }
         };
         ws.onclose = () => {
-          if (active) setWsStatus("rest-fallback");
+          if (active) setWsStatus("REST Active");
         };
       } catch {
-        setWsStatus("rest-fallback");
+        setWsStatus("REST Active");
       }
     };
     void connectWs();
@@ -206,12 +213,16 @@ export default function SimulateWorkspacePage() {
 
   const toggleVoiceMic = () => {
     const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
+      (
+        window as unknown as {
+          SpeechRecognition?: new () => unknown;
+          webkitSpeechRecognition?: new () => unknown;
+        }
+      ).SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setError("Browser SpeechRecognition unavailable—type your question below.");
+      setError("Browser voice input unavailable—type or tap a clinical question below.");
       return;
     }
 
@@ -297,17 +308,21 @@ export default function SimulateWorkspacePage() {
   if (!workspace) {
     return (
       <main className="ab-grid-bg flex min-h-screen items-center justify-center px-6">
-        <div className="ab-glass rounded-2xl p-8 text-sm text-slate-300">
+        <div className="ab-glass rounded-xl p-8 text-sm text-slate-300">
           {error || "Loading consultation workspace..."}
         </div>
       </main>
     );
   }
 
+  const studentTurnsCount = transcripts.filter((t) => t.speaker === "student").length;
+  const examsCount = Object.keys(revealedExams).length;
+  const labsCount = Object.keys(revealedLabs).length;
+
   return (
     <main className="ab-grid-bg flex min-h-screen flex-col px-4 py-4 lg:px-6">
-      {/* Top Bar */}
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--ab-border)] bg-[var(--ab-surface)]/90 px-4 py-3 backdrop-blur-md">
+      {/* Clinical Top Bar */}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ab-border)] bg-[var(--ab-surface)] px-4 py-3">
         <div className="flex items-center gap-3">
           <Link
             href="/student"
@@ -321,31 +336,41 @@ export default function SimulateWorkspacePage() {
               {workspace.case.title}
             </h1>
             <p className="text-xs text-[var(--ab-text-muted)]">
-              {workspace.case.patient_display_name} • {workspace.case.patient_age}y{" "}
-              {workspace.case.patient_gender} • Channel: {wsStatus}
+              {workspace.case.patient_display_name} ({workspace.case.patient_age}y{" "}
+              {workspace.case.patient_gender}) • {wsStatus}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTab("submit")}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 px-4 py-2 text-xs font-semibold text-slate-950"
-        >
-          <Lock className="h-3.5 w-3.5" />
-          Submit Diagnosis
-        </button>
+        {/* Live OSCE Progress Telemetry */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden items-center gap-3 rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-1.5 text-[11px] text-slate-300 sm:flex">
+            <span>History: {studentTurnsCount} Qs</span>
+            <span className="text-slate-600">|</span>
+            <span>Exams: {examsCount}</span>
+            <span className="text-slate-600">|</span>
+            <span>Labs: {labsCount}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTab("submit")}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14b8a6] px-4 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-[#2dd4bf]"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Submit Plan
+          </button>
+        </div>
       </header>
 
       {error && (
-        <div className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
+        <div className="mb-3 rounded-lg border border-rose-500/30 bg-rose-950/40 px-4 py-2 text-xs text-rose-200">
           {error}
         </div>
       )}
 
       {/* Main Split Workspace */}
       <div className="grid flex-1 gap-4 lg:grid-cols-12">
-        {/* Left: Interactive 3D / AR / VR Patient */}
         <div className="lg:col-span-7">
           <PatientScene
             patientName={workspace.case.patient_display_name}
@@ -355,15 +380,16 @@ export default function SimulateWorkspacePage() {
             onPinClick={(examKey) => void handleExam(examKey)}
             activeMode={mode}
             onModeChange={setMode}
+            vitalsSnapshot={revealedExams.vitals ?? null}
+            availableExams={workspace.available_exams}
           />
         </div>
 
         {/* Right: Clinical Controls & Transcript */}
-        <div className="ab-glass flex h-[560px] flex-col rounded-2xl lg:col-span-5 lg:h-[calc(100vh-120px)]">
-          {/* Tabs */}
+        <div className="ab-glass flex h-[560px] flex-col rounded-xl lg:col-span-5 lg:h-[calc(100vh-116px)]">
           <div className="grid grid-cols-4 border-b border-[var(--ab-border)] p-1.5 text-xs font-medium">
             {[
-              { id: "consult", label: "Consult", icon: MessageSquare },
+              { id: "consult", label: "History", icon: MessageSquare },
               { id: "examine", label: "Examine", icon: Stethoscope },
               { id: "labs", label: "Labs", icon: FlaskConical },
               { id: "submit", label: "Submit", icon: CheckCircle2 },
@@ -372,9 +398,9 @@ export default function SimulateWorkspacePage() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id as typeof tab)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition ${
                   tab === id
-                    ? "bg-sky-400/15 text-sky-300 border border-sky-400/30"
+                    ? "bg-teal-500/15 text-teal-300 border border-teal-500/30"
                     : "text-[var(--ab-text-muted)] hover:text-white"
                 }`}
               >
@@ -384,7 +410,6 @@ export default function SimulateWorkspacePage() {
             ))}
           </div>
 
-          {/* Tab Content */}
           <div className="flex-1 overflow-y-auto p-4">
             {tab === "consult" && (
               <div className="space-y-3">
@@ -395,14 +420,14 @@ export default function SimulateWorkspacePage() {
                       t.speaker === "student" ? "items-end" : "items-start"
                     }`}
                   >
-                    <span className="mb-1 text-[10px] uppercase tracking-wider text-slate-400">
-                      {t.speaker === "student" ? "You (Doctor)" : workspace.case.patient_display_name}
+                    <span className="mb-1 text-[10px] uppercase tracking-wider text-slate-500">
+                      {t.speaker === "student" ? "Doctor" : workspace.case.patient_display_name}
                     </span>
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                         t.speaker === "student"
-                          ? "bg-sky-500/20 border border-sky-400/30 text-sky-50"
-                          : "bg-slate-900/90 border border-white/10 text-slate-200"
+                          ? "bg-teal-500/15 border border-teal-500/30 text-teal-50"
+                          : "bg-[var(--ab-bg)] border border-[var(--ab-border)] text-slate-200"
                       }`}
                     >
                       {t.content}
@@ -416,8 +441,7 @@ export default function SimulateWorkspacePage() {
             {tab === "examine" && (
               <div className="space-y-4">
                 <p className="text-xs text-[var(--ab-text-muted)]">
-                  Click any examination button (or tap the 3D anatomical pins on the patient) to
-                  record and inspect deterministic findings.
+                  Select a bedside examination below or click the anatomical markers on the patient.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {workspace.available_exams.map((ex) => (
@@ -425,10 +449,10 @@ export default function SimulateWorkspacePage() {
                       key={ex.key}
                       type="button"
                       onClick={() => void handleExam(ex.key)}
-                      className="flex items-center justify-between rounded-xl border border-[var(--ab-border)] bg-slate-950/60 px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:border-sky-400/50"
+                      className="flex items-center justify-between rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:border-teal-500/50"
                     >
                       <span>{ex.label}</span>
-                      {(ex.key === "heart_sounds" || ex.key === "lung_sounds") && (
+                      {ex.key.includes("sounds") && (
                         <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
                       )}
                     </button>
@@ -439,7 +463,7 @@ export default function SimulateWorkspacePage() {
                   {Object.entries(revealedExams).map(([k, val]) => (
                     <div
                       key={k}
-                      className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3"
+                      className="rounded-lg border border-emerald-500/25 bg-emerald-950/20 p-3"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-emerald-300">
@@ -449,14 +473,14 @@ export default function SimulateWorkspacePage() {
                           <button
                             type="button"
                             onClick={() => playAuscultationClip(String(val.audio_type))}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-200 hover:bg-emerald-500/30"
+                            className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-200 hover:bg-emerald-500/30"
                           >
                             <Volume2 className="h-3 w-3" /> Replay Audio
                           </button>
                         )}
                       </div>
                       {k === "vitals" ? (
-                        <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs text-slate-200">
+                        <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-xs text-slate-200">
                           <div>HR: {String(val.hr)}</div>
                           <div>BP: {String(val.bp)}</div>
                           <div>Temp: {String(val.temp)}</div>
@@ -475,55 +499,52 @@ export default function SimulateWorkspacePage() {
             )}
 
             {tab === "labs" && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <p className="text-xs text-[var(--ab-text-muted)]">
-                  Order relevant diagnostic investigations. Unnecessary or high-cost tests are
-                  logged and penalized in the rubric.
+                  Order relevant diagnostics. High-cost unnecessary tests affect stewardship score.
                 </p>
-                <div className="grid gap-2">
-                  {workspace.available_investigations.map((lab) => {
-                    const ordered = Boolean(revealedLabs[lab.key]);
-                    return (
-                      <div
-                        key={lab.key}
-                        className="rounded-xl border border-[var(--ab-border)] bg-slate-950/60 p-3"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="text-xs font-semibold text-white">{lab.label}</p>
-                            <p className="text-[10px] uppercase text-slate-400">
-                              Cost Tier: {lab.cost_tier ?? "medium"}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void handleOrderLab(lab.key)}
-                            className={`rounded-lg px-3 py-1 text-xs font-medium ${
-                              ordered
-                                ? "border border-sky-400/30 bg-sky-400/10 text-sky-300"
-                                : "bg-sky-400 text-slate-950 hover:brightness-110"
-                            }`}
-                          >
-                            {ordered ? "Ordered" : "Order Test"}
-                          </button>
-                        </div>
-                        {ordered && (
-                          <p className="mt-2 rounded-lg border border-white/10 bg-slate-900 p-2 text-xs text-emerald-200">
-                            {revealedLabs[lab.key].result}
+                {workspace.available_investigations.map((lab) => {
+                  const ordered = Boolean(revealedLabs[lab.key]);
+                  return (
+                    <div
+                      key={lab.key}
+                      className="rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-white">{lab.label}</p>
+                          <p className="text-[10px] uppercase text-slate-500">
+                            Cost: {lab.cost_tier ?? "medium"}
                           </p>
-                        )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleOrderLab(lab.key)}
+                          className={`rounded-lg px-3 py-1 text-xs font-medium ${
+                            ordered
+                              ? "border border-teal-500/30 bg-teal-500/10 text-teal-300"
+                              : "bg-[#14b8a6] text-slate-950 hover:bg-[#2dd4bf]"
+                          }`}
+                        >
+                          {ordered ? "Ordered" : "Order"}
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
+                      {ordered && (
+                        <p className="mt-2 rounded border border-white/10 bg-[#0f141c] p-2 font-mono text-xs text-emerald-200">
+                          {revealedLabs[lab.key].result}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
             {tab === "submit" && (
               <form onSubmit={(e) => void handleSubmitDiagnosis(e)} className="space-y-4">
-                <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
-                  Submitting permanently locks this consultation and triggers the 6-criterion Hybrid
-                  AI + Deterministic Grader.
+                <div className="rounded-lg border border-amber-500/25 bg-amber-950/30 p-3 text-xs text-amber-200">
+                  Submitting permanently locks this OSCE attempt and grades against the approved
+                  rubric.
                 </div>
 
                 <div>
@@ -534,8 +555,8 @@ export default function SimulateWorkspacePage() {
                     required
                     value={diagnosis}
                     onChange={(e) => setDiagnosis(e.target.value)}
-                    placeholder="e.g., Acute Appendicitis"
-                    className="w-full rounded-xl border border-[var(--ab-border)] bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                    placeholder="Enter primary diagnosis"
+                    className="w-full rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-2 text-sm text-white outline-none focus:border-[#14b8a6]"
                   />
                 </div>
 
@@ -546,8 +567,8 @@ export default function SimulateWorkspacePage() {
                   <input
                     value={differential}
                     onChange={(e) => setDifferential(e.target.value)}
-                    placeholder="e.g., Mesenteric lymphadenitis, Right ureteric colic"
-                    className="w-full rounded-xl border border-[var(--ab-border)] bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                    placeholder="Enter differential considerations"
+                    className="w-full rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-2 text-sm text-white outline-none focus:border-[#14b8a6]"
                   />
                 </div>
 
@@ -560,58 +581,73 @@ export default function SimulateWorkspacePage() {
                     rows={4}
                     value={management}
                     onChange={(e) => setManagement(e.target.value)}
-                    placeholder="e.g., Keep NPO, IV isotonic fluids, analgesia, urgent surgical consult for appendectomy"
-                    className="w-full rounded-xl border border-[var(--ab-border)] bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                    placeholder="Outline immediate stabilization, pharmacotherapy, and specialist/follow-up plan"
+                    className="w-full rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-2 text-sm text-white outline-none focus:border-[#14b8a6]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#14b8a6] py-2.5 text-sm font-semibold text-slate-950 hover:bg-[#2dd4bf] disabled:opacity-50"
                 >
                   <Activity className="h-4 w-4" />
-                  {submitting ? "Grading Consultation..." : "Lock & Grade Assessment"}
+                  {submitting ? "Grading OSCE Attempt..." : "Lock & Submit Assessment"}
                 </button>
               </form>
             )}
           </div>
 
-          {/* Chat Input Footer (only on consult tab) */}
+          {/* Chat Footer + 1-Click Clinical Question Chips */}
           {tab === "consult" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void sendMessage(inputText, "text");
-              }}
-              className="flex items-center gap-2 border-t border-[var(--ab-border)] p-3"
-            >
-              <button
-                type="button"
-                onClick={toggleVoiceMic}
-                title="Speak to virtual patient"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
-                  listening
-                    ? "border-rose-400 bg-rose-500/20 text-rose-300 animate-pulse"
-                    : "border-[var(--ab-border)] bg-slate-950/70 text-sky-300 hover:border-sky-400"
-                }`}
+            <div className="border-t border-[var(--ab-border)] p-3">
+              <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+                {QUICK_PROMPTS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void sendMessage(q, "text")}
+                    className="shrink-0 rounded-md border border-[var(--ab-border)] bg-[var(--ab-bg)] px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-teal-500/50 hover:text-white"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendMessage(inputText, "text");
+                }}
+                className="flex items-center gap-2"
               >
-                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
-              <input
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Ask about pain onset, migration, nausea, fever..."
-                className="flex-1 rounded-xl border border-[var(--ab-border)] bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
-              />
-              <button
-                type="submit"
-                disabled={sending || !inputText.trim()}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400 text-slate-950 transition hover:brightness-110 disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" />
-              </button>
-            </form>
+                <button
+                  type="button"
+                  onClick={toggleVoiceMic}
+                  title="Speak to patient"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
+                    listening
+                      ? "border-rose-400 bg-rose-500/20 text-rose-300 animate-pulse"
+                      : "border-[var(--ab-border)] bg-[var(--ab-bg)] text-teal-300 hover:border-teal-400"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <input
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Ask the patient a clinical question..."
+                  className="flex-1 rounded-lg border border-[var(--ab-border)] bg-[var(--ab-bg)] px-3 py-2 text-sm text-white outline-none focus:border-[#14b8a6]"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !inputText.trim()}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#14b8a6] text-slate-950 transition hover:bg-[#2dd4bf] disabled:opacity-40"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
           )}
         </div>
       </div>
