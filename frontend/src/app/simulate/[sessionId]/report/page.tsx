@@ -36,6 +36,11 @@ interface ReportPayload {
       verdict: string;
     }>;
   };
+  approval?: {
+    status: "approved" | "pending_approval";
+    approved_by?: string;
+    approved_at?: string;
+  };
   overrides: Array<{
     id: string;
     criterion_key: string;
@@ -92,9 +97,18 @@ export default function SessionReportPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Workspace
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 text-xs ${
+              data.approval?.status === "approved"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+            }`}
+          >
             <ShieldCheck className="h-3.5 w-3.5" />
-            Locked Attempt • Grader: {data.report.grading_model_version}
+            {data.approval?.status === "approved"
+              ? `Approved by ${data.approval.approved_by ?? "Faculty"}`
+              : "Pending Faculty Approval"}{" "}
+            • {data.report.grading_model_version}
           </span>
         </div>
 
