@@ -570,6 +570,10 @@ revoke all on function public.complete_session_grading(
   uuid, jsonb, numeric, numeric, jsonb, text, text
 ) from public, anon, authenticated;
 
+grant execute on function public.complete_session_grading(
+  uuid, jsonb, numeric, numeric, jsonb, text, text
+) to service_role;
+
 -- ----------------------------------------------------------------------------
 -- 6. PERFORMANCE INDEXES
 -- ----------------------------------------------------------------------------
@@ -616,6 +620,21 @@ grant select on table
   public.assessment_reports,
   public.assessment_criterion_overrides
 to authenticated;
+
+grant all on table
+  public.profiles,
+  public.clinical_cases,
+  public.case_versions,
+  public.case_version_secrets,
+  public.case_assignments,
+  public.simulation_sessions,
+  public.session_transcripts,
+  public.session_events,
+  public.assessment_reports,
+  public.assessment_criterion_overrides
+to service_role;
+
+grant usage, select on all sequences in schema public to service_role;
 
 alter table public.profiles enable row level security;
 alter table public.clinical_cases enable row level security;
