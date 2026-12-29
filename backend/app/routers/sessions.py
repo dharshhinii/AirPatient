@@ -48,14 +48,34 @@ async def list_my_sessions(
             "select": (
                 "id,case_version_id,mode,status,grading_status,started_at,submitted_at,graded_at,"
                 "case_versions(title,patient_display_name,chief_complaint),"
-                "assessment_reports(id,ai_overall_score,final_overall_score)"
+                "assessment_reports("
+                "id,ai_overall_score,final_overall_score,"
+                "assessment_criterion_overrides(override_reason,created_at,profiles:overridden_by(full_name))"
+                ")"
             ),
             "order": "started_at.desc",
         },
     )
     if res.status_code != 200:
         raise HTTPException(status_code=500, detail=res.text)
-    return {"sessions": res.json()}
+    sessions = res.json()
+    for sess in sessions:
+        reps = sess.get("assessment_reports") or []
+        if reps:
+            ovs = reps[0].get("assessment_criterion_overrides") or []
+            app_row = next(
+                (o for o in ovs if str(o.get("override_reason", "")).startswith("FACULTY_APPROVED:")),
+                None,
+            )
+            reps[0]["approval"] = (
+                {
+                    "status": "approved",
+                    "approved_by": (app_row.get("profiles") or {}).get("full_name", "Faculty"),
+                }
+                if app_row
+                else {"status": "pending_approval"}
+            )
+    return {"sessions": sessions}
 
 
 @router.post("/start")
@@ -405,10 +425,28 @@ async def get_session_report(
         },
     )
 
+    overrides = ov_res.json() if ov_res.status_code == 200 else []
+    approval_row = next(
+        (o for o in overrides if str(o.get("override_reason", "")).startswith("FACULTY_APPROVED:")),
+        None,
+    )
+    score_overrides = [
+        o for o in overrides if not str(o.get("override_reason", "")).startswith("FACULTY_APPROVED:")
+    ]
+
     return {
         "session": session,
         "case": ver_res.json()[0] if ver_res.json() else {},
         "report": report,
-        "overrides": ov_res.json() if ov_res.status_code == 200 else [],
+        "approval": (
+            {
+                "status": "approved",
+                "approved_at": approval_row["created_at"],
+                "approved_by": (approval_row.get("profiles") or {}).get("full_name", "Faculty"),
+            }
+            if approval_row
+            else {"status": "pending_approval"}
+        ),
+        "overrides": score_overrides,
         "transcripts": tx_res.json() if tx_res.status_code == 200 else [],
     }
